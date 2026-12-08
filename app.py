@@ -1,155 +1,187 @@
+# -*- coding: utf-8 -*-
+"""
+app.py — Interfaz web (Gradio) del Sistema de medición de calidad del aire.
+
+Flujo:  usuario llena el formulario
+        -> optimizador.recomendar()  (usa el modelo SVR guardado en .joblib)
+        -> se muestran: recomendación, gráfica y tabla hora por hora.
+
+Ejecutar desde la raíz del proyecto (con el venv activado):
+    python app.py
+"""
+
+import sys
+from datetime import date
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")  # dibuja sin abrir ventanas (necesario en servidores)
+import matplotlib.pyplot as plt
 import gradio as gr
-import pandas as pd
-import datetime
 
-CALIDADES = {
-    "buena": "Buena (Optimo)",
-    "regular": "Regular (Precaucion Moderada)",
-    "mala": "Mala (Precaucion Alta)"
-}
+# Asegura que Python encuentre las carpetas del proyecto aunque se ejecute desde otro lugar
+RAIZ = Path(__file__).resolve().parent
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
 
-EXPLICACIONES = {
-    "mala": "Concentraciones elevadas para '{actividad}': PM2.5 ({pm25}), PM10 ({pm10}), NO2 ({no2}), SO2 ({so2}), CO ({co}), O3 ({ozono}). Proximidad industrial: {prox}, Densidad poblacional: {dens}.",
-    "regular": "Niveles moderados considerando la exigencia de '{actividad}': PM2.5 ({pm25}), PM10 ({pm10}), NO2 ({no2}), SO2 ({so2}), CO ({co}). Temperatura: {temp} C.",
-    "buena": "Excelente dispersion de contaminantes para '{actividad}'. PM2.5 ({pm25}), PM10 ({pm10}), Humedad: {hum}%."
-}
+from training.svm import cargar_modelo
+from optimizador import ACTIVIDADES, COLUMNA_TEMPERATURA, recomendar
 
-RECOMENDACIONES = {
-    "mala": "No se recomienda realizar '{actividad}' al aire libre debido al riesgo respiratorio elevado por contaminantes multiples.",
-    "regular": "Puedes realizar '{actividad}', pero se sugiere reducir la intensidad o disminuir el tiempo de exposicion.",
-    "buena": "Las condiciones son totalmente favorables para realizar '{actividad}' al aire libre sin restricciones."
-}
+# El modelo se carga UNA sola vez al iniciar la app (no en cada clic)
+PAQUETE = cargar_modelo()
 
-HORARIOS = {
-    "mala": "Mejor alternativa sugerida: Entre las 06:00 AM y 08:00 AM (disipacion matutina fuera de tu ventana {hora_inicio}-{hora_fin}).",
-    "regular": "Tu ventana actual ({hora_inicio} - {hora_fin}) es aceptable si moderas el esfuerzo fisico.",
-    "buena": "Cualquier hora dentro de tu ventana seleccionada ({hora_inicio} - {hora_fin}) es ideal."
-}
+MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
+         "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+SIN_PREFERENCIA = "Sin preferencia"
+OPCIONES_HORA = [SIN_PREFERENCIA] + [f"{h:02d}:00" for h in range(24)]
 
-def evaluar_calidad_aire(pm25, pm10, no2, so2, co, ozono, temperatura, humedad, proximidad, densidad, actividad, hora_inicio, hora_fin, archivo_csv):
-    if archivo_csv is not None:
-        try:
-            df = pd.read_csv(archivo_csv.name)
-            total_registros = len(df)
-            prom_pm25 = df["PM2.5"].mean()
-            prom_pm10 = df["PM10"].mean()
-            prom_temp = df["Temperature"].mean() if "Temperature" in df.columns else temperatura
-            
-            resumen_csv = (
-                f"Analisis masivo de CSV completado ({total_registros} registros procesados).\n"
-                f"Promedios del Dataset -> PM2.5: {prom_pm25:.2f} | PM10: {prom_pm10:.2f} | Temp: {prom_temp:.2f} C.\n"
-                f"Evaluacion basada en el promedio general del archivo:\n"
-            )
-            pm25 = prom_pm25
-            pm10 = prom_pm10
-            temperatura = prom_temp
-        except Exception as e:
-            resumen_csv = "Error al procesar el archivo CSV, usando valores manuales de los deslizadores.\n"
-    else:
-        resumen_csv = "Evaluacion basada en parametros manuales de entrada.\n"
+COLORES = {"Buena": "#2e9e5b", "Moderada": "#e0b000",
+           "Dañina para grupos sensibles": "#e07b00", "Mala": "#c0392b"}
 
-    if actividad in ["Ejercicio (Correr/Trota)", "Traslado diario (Bici/Pie)"]:
-        limite_pm25_mala = 35.0
-        limite_pm10_mala = 60.0
-        limite_ozono_mala = 0.07
-    else:
-        limite_pm25_mala = 55.0
-        limite_pm10_mala = 90.0
-        limite_ozono_mala = 0.09
 
-    if pm25 > limite_pm25_mala or pm10 > limite_pm10_mala or ozono > limite_ozono_mala or no2 > 40.0:
-        clave = "mala"
-    elif pm25 > 20.0 or pm10 > 35.0:
-        clave = "regular"
-    else:
-        clave = "buena"
+def graficar(pronostico, mejor, duracion):
+    """Barras del índice por hora, coloreadas por categoría, con el mejor bloque resaltado."""
+    fig, ax = plt.subplots(figsize=(9, 4))
+    etiquetas = [f"{h:02d}" for h in pronostico["hora_objetivo"]]
+    colores = [COLORES.get(c.split(" ", 1)[1], "#888888") for c in pronostico["categoria"]]
+    posiciones = range(len(pronostico))
 
-    calidad = CALIDADES[clave]
-    explicacion = EXPLICACIONES[clave].format(
-        actividad=actividad, pm25=round(pm25, 2), pm10=round(pm10, 2), 
-        no2=round(no2, 2), so2=round(so2, 2), co=round(co, 2), ozono=ozono, 
-        temp=round(temperatura, 2), hum=humedad, prox=proximidad, dens=densidad
+    ax.bar(posiciones, pronostico["indice_predicho"], color=colores)
+    inicio = mejor["posicion_en_ventana"]
+    ax.axvspan(inicio - 0.5, inicio + duracion - 0.5, color="#3b82f6", alpha=0.15,
+               label="Mejor horario")
+    ax.axhline(50, color="#2e9e5b", linestyle="--", linewidth=1)
+    ax.axhline(100, color="#c0392b", linestyle="--", linewidth=1)
+
+    ax.set_xticks(list(posiciones))
+    ax.set_xticklabels(etiquetas)
+    ax.set_xlabel("Hora del día")
+    ax.set_ylabel("Índice de contaminación (menor = mejor)")
+    ax.set_title("Índice estimado por hora")
+    ax.legend(loc="upper left")
+    fig.tight_layout()
+    return fig
+
+
+def construir_texto(resultado, actividad, duracion):
+    mejor = resultado["mejor"]
+    texto = [
+        f"## ✅ Mejor horario: **{mejor['bloque']}**",
+        f"**Actividad:** {actividad} ({duracion} h)  ",
+        f"**Índice promedio:** {mejor['indice_promedio']} · "
+        f"**máximo:** {mejor['indice_maximo']}  ",
+    ]
+    if mejor["temperatura_promedio"] == mejor["temperatura_promedio"]:  # no es NaN
+        texto.append(f"**Temperatura estimada:** {mejor['temperatura_promedio']} °C")
+
+    texto.append("\n### Otras buenas opciones")
+    for _, fila in resultado["opciones"].iloc[1:].iterrows():
+        texto.append(f"- {fila['lugar']}. {fila['bloque']} — índice promedio {fila['indice_promedio']}")
+    if len(resultado["opciones"]) == 1:
+        texto.append("- (no hay más bloques en la ventana)")
+
+    if resultado["avisos"]:
+        texto.append("\n### ⚠️ Avisos")
+        texto += [f"- {a}" for a in resultado["avisos"]]
+    return "\n".join(texto)
+
+
+def ejecutar(mes_nombre, dia, hora_inicio, hora_fin, actividad, duracion,
+             hora_preferida, sensible, usar_clima, temperatura, viento):
+    """Función que Gradio llama al presionar el botón."""
+    try:
+        mes = MESES.index(mes_nombre) + 1
+        preferida = None if hora_preferida == SIN_PREFERENCIA else int(hora_preferida[:2])
+        valores = None
+        if usar_clima:
+            valores = {COLUMNA_TEMPERATURA: float(temperatura), "WS (m/s)": float(viento)}
+
+        resultado = recomendar(
+            PAQUETE, mes, int(dia), int(hora_inicio), int(hora_fin), actividad,
+            duracion=int(duracion), hora_preferida=preferida, sensible=sensible,
+            valores_usuario=valores, anio=date.today().year,
+        )
+    except ValueError as error:  # errores esperables (fecha inválida, ventana corta...)
+        return f"### ⚠️ {error}", None, None
+
+    pronostico = resultado["pronostico"]
+    tabla = pronostico[["hora_objetivo", "indice_predicho", "categoria", "temperatura"]].copy()
+    tabla["hora_objetivo"] = tabla["hora_objetivo"].map(lambda h: f"{h:02d}:00")
+    tabla["temperatura"] = tabla["temperatura"].round(1)
+    tabla.columns = ["Hora", "Índice", "Calidad", "Temp. (°C)"]
+
+    return (construir_texto(resultado, actividad, int(duracion)),
+            graficar(pronostico, resultado["mejor"], int(duracion)),
+            tabla)
+
+
+# ---------------------------------------------------------------------------
+# Diseño de la interfaz
+# ---------------------------------------------------------------------------
+hoy = date.today()
+metricas = PAQUETE.get("metricas_test", {})
+
+with gr.Blocks(title="Calidad del aire — mejor horario") as demo:
+    gr.Markdown(
+        "# 🌤️ ¿A qué hora salir?\n"
+        "Elige tu actividad y tu ventana de tiempo: el sistema estima la calidad del aire "
+        "hora por hora y recomienda el mejor momento."
     )
-    recomendacion = RECOMENDACIONES[clave].format(actividad=actividad)
-    horario_sugerido = HORARIOS[clave].format(hora_inicio=hora_inicio, hora_fin=hora_fin)
 
-    explicacion_final = resumen_csv + explicacion
-    return calidad, explicacion_final, recomendacion, horario_sugerido
-
-def buscar_mejor_horario_simulado(actividad, hora_inicio, hora_fin):
-    calidad_simulada = CALIDADES["buena"]
-    explicacion = f"El sistema analizo el comportamiento historico para '{actividad}' y determino que la radiacion y trafico disminuyen en este bloque."
-    recomendacion = f"Para la actividad de tipo '{actividad}', el momento optimo dentro de tu disponibilidad es al inicio del rango."
-    horario_sugerido = f"Horario Optimo Encontrado: {hora_inicio} (Menor indice de contaminacion proyectado)."
-    return calidad_simulada, explicacion, recomendacion, horario_sugerido
-
-def restablecer_campos():
-    return (20.0, 30.0, 25.0, 10.0, 1.5, 0.05, 30.0, 60.0, 5.0, 500.0, 
-            "Ejercicio (Correr/Trota)", "07:00", "10:00", None, "", "", "", "")
-
-with gr.Blocks(theme=gr.themes.Soft()) as demo:
-    gr.Markdown("# Sistema Inteligente de Calidad del Aire y Recomendación de Actividades")
-    
     with gr.Row():
         with gr.Column(scale=1):
-            gr.Markdown("### Parametros del Dataset y Ambientales")
-            pm25_in = gr.Slider(label="PM2.5 (ug/m3)", minimum=0, maximum=150, value=20.0, step=0.5)
-            pm10_in = gr.Slider(label="PM10 (ug/m3)", minimum=0, maximum=200, value=30.0, step=1.0)
-            no2_in = gr.Slider(label="NO2 (ppb)", minimum=0, maximum=100, value=25.0, step=0.5)
-            so2_in = gr.Slider(label="SO2 (ppb)", minimum=0, maximum=50, value=10.0, step=0.5)
-            co_in = gr.Slider(label="CO (ppm)", minimum=0.0, maximum=10.0, value=1.5, step=0.1)
-            ozono_in = gr.Slider(label="Ozono - O3 (ppm)", minimum=0.0, maximum=0.2, value=0.05, step=0.01)
-            
+            gr.Markdown("### 📅 Cuándo")
             with gr.Row():
-                temp_in = gr.Number(label="Temperatura (C)", value=30.0)
-                hum_in = gr.Number(label="Humedad (%)", value=60.0)
-
+                mes = gr.Dropdown(MESES, value=MESES[hoy.month - 1], label="Mes")
+                dia = gr.Slider(1, 31, value=hoy.day, step=1, label="Día")
             with gr.Row():
-                prox_in = gr.Number(label="Proximidad Industrial", value=5.0)
-                dens_in = gr.Number(label="Densidad Poblacional", value=500.0)
+                hora_inicio = gr.Slider(0, 23, value=7, step=1, label="Desde (hora)")
+                hora_fin = gr.Slider(0, 23, value=20, step=1, label="Hasta (hora)")
+            gr.Markdown("<small>Si 'Hasta' es menor que 'Desde', la ventana cruza la medianoche.</small>")
 
-            gr.Markdown("### Restricciones")
-            actividad_in = gr.Dropdown(
-                choices=["Caminar", "Ejercicio (Correr/Trota)", "Traslado diario (Bici/Pie)", "Actividad Recreativa"],
-                label="Tipo de Actividad",
-                value="Ejercicio (Correr/Trota)"
-            )
+            gr.Markdown("### 🏃 Actividad")
+            actividad = gr.Dropdown(list(ACTIVIDADES), value="Caminar / paseo", label="Tipo")
+            duracion = gr.Slider(1, 6, value=1, step=1, label="Duración (horas)")
+            hora_preferida = gr.Dropdown(OPCIONES_HORA, value=SIN_PREFERENCIA,
+                                         label="Hora de inicio preferida")
+            sensible = gr.Checkbox(label="Soy (o me acompaña) una persona sensible: asma, "
+                                         "embarazo, enfermedad respiratoria...")
 
-            with gr.Row():
-                hora_ini = gr.Textbox(label="Ventana Inicio (ej. 07:00)", value="07:00")
-                hora_fin = gr.Textbox(label="Ventana Fin (ej. 10:00)", value="10:00")
+            gr.Markdown("### 🌡️ Clima (opcional)")
+            usar_clima = gr.Checkbox(label="Usar mis propios valores de clima "
+                                           "(si no, se usa el clima típico de esa fecha)")
+            # Rangos limitados a lo que el modelo vio al entrenar: fuera de ellos no es confiable
+            temperatura = gr.Slider(10, 35, value=25, step=0.5, label="Temperatura (°C)")
+            viento = gr.Slider(0, 3, value=1, step=0.1, label="Viento (m/s)")
 
-            csv_in = gr.File(label="Cargar Dataset CSV de Kaggle")
+            boton = gr.Button("Buscar mejor horario", variant="primary")
 
-            with gr.Row():
-                btn_evaluar = gr.Button("Evaluar calidad", variant="primary")
-                btn_buscar = gr.Button("Buscar mejor horario")
-                btn_reset = gr.Button("Restablecer", variant="secondary")
+        with gr.Column(scale=2):
+            salida_texto = gr.Markdown("Llena el formulario y presiona **Buscar mejor horario**.")
+            salida_grafica = gr.Plot(label="Índice por hora")
+            salida_tabla = gr.Dataframe(label="Detalle hora por hora", interactive=False)
 
-        with gr.Column(scale=1):
-            gr.Markdown("### Resultados")
-            out_calidad = gr.Textbox(label="Indice de Calidad del Aire Simulado")
-            out_explicacion = gr.Textbox(label="Explicacion breve del resultado")
-            out_recomendacion = gr.Textbox(label="Recomendacion general para la actividad")
-            out_horario = gr.Textbox(label="Horario alternativo sugerido")
+    with gr.Accordion("ℹ️ Cómo funciona y limitaciones", open=False):
+        gr.Markdown(
+            "- **Índice:** combina PM2.5, PM10, NO2, O3 y CO respecto a sus límites de referencia. "
+            "100 = contaminantes en su límite. Menos de 50 = Buena, 50–100 = Moderada, "
+            "100–150 = Dañina para grupos sensibles, más de 150 = Mala. "
+            "Es una escala propia del proyecto, **no el AQI oficial**.\n"
+            "- **Modelo:** SVR entrenado con datos históricos (2016–2023) de la estación AP001 "
+            "(India), a partir de clima y calendario. Es una estimación, no un pronóstico oficial.\n"
+            f"- **Precisión en prueba:** error absoluto medio ≈ {metricas.get('MAE', float('nan')):.1f} "
+            f"puntos del índice (R² = {metricas.get('R2', float('nan')):.2f}).\n"
+            "- **Optimización:** se prueban todos los bloques de horas posibles y se elige el de "
+            "menor costo (contaminación × esfuerzo + calor + distancia a tu hora preferida)."
+        )
 
-    btn_evaluar.click(
-        fn=evaluar_calidad_aire,
-        inputs=[pm25_in, pm10_in, no2_in, so2_in, co_in, ozono_in, temp_in, hum_in, prox_in, dens_in, actividad_in, hora_ini, hora_fin, csv_in],
-        outputs=[out_calidad, out_explicacion, out_recomendacion, out_horario]
+    boton.click(
+        ejecutar,
+        inputs=[mes, dia, hora_inicio, hora_fin, actividad, duracion,
+                hora_preferida, sensible, usar_clima, temperatura, viento],
+        outputs=[salida_texto, salida_grafica, salida_tabla],
     )
 
-    btn_buscar.click(
-        fn=buscar_mejor_horario_simulado,
-        inputs=[actividad_in, hora_ini, hora_fin],
-        outputs=[out_calidad, out_explicacion, out_recomendacion, out_horario]
-    )
-
-    btn_reset.click(
-        fn=restablecer_campos,
-        outputs=[pm25_in, pm10_in, no2_in, so2_in, co_in, ozono_in, temp_in, hum_in, prox_in, dens_in, actividad_in, 
-                 hora_ini, hora_fin, csv_in, out_calidad, out_explicacion, out_recomendacion, out_horario]
-    )
 
 if __name__ == "__main__":
     demo.launch()

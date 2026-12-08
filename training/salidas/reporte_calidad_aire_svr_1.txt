@@ -1,0 +1,503 @@
+REPORTE — SVR para índice de calidad del aire por hora
+Generado: 2026-12-08 02:15:43
+Parámetros: {'csv': 'C:\\jccc\\proyectos\\Sistema-de-medicion-de-calidad-de-Aire\\Historical Data\\AP001.csv', 'reporte': 'C:\\jccc\\proyectos\\Sistema-de-medicion-de-calidad-de-Aire\\training\\salidas\\reporte_calidad_aire_svr.txt', 'anio_minimo': None, 'max_filas_svr': 15000, 'complementarios': False}
+
+==============================================================================
+ PASO 1. CARGA Y LIMPIEZA DE DATOS
+==============================================================================
+Archivo: C:\jccc\proyectos\Sistema-de-medicion-de-calidad-de-Aire\Historical Data\AP001.csv
+
+--- Diagnóstico de 'CSV crudo' ---
+Dimensiones (filas, columnas): (59150, 23)
+Memoria aprox.: 17.98 MB
+
+Tipos de dato por columna:
+                   dtype
+From Date            str
+To Date              str
+PM2.5 (ug/m3)    float64
+PM10 (ug/m3)     float64
+NO (ug/m3)       float64
+NO2 (ug/m3)      float64
+NOx (ppb)        float64
+NH3 (ug/m3)      float64
+SO2 (ug/m3)      float64
+CO (mg/m3)       float64
+Ozone (ug/m3)    float64
+Benzene (ug/m3)  float64
+Toluene (ug/m3)  float64
+Temp (degree C)  float64
+RH (%)           float64
+WS (m/s)         float64
+WD (deg)         float64
+SR (W/mt2)       float64
+BP (mmHg)        float64
+VWS (m/s)        float64
+Xylene (ug/m3)   float64
+RF (mm)          float64
+AT (degree C)    float64
+
+Filas idénticas (duplicadas completas): 0
+
+Faltantes y valores únicos por columna:
+                 faltantes  % faltantes  valores_unicos
+From Date                0         0.00           59150
+To Date                  0         0.00           59150
+PM2.5 (ug/m3)         4827         8.16             687
+PM10 (ug/m3)          4700         7.95            1007
+NO (ug/m3)            3997         6.76            4092
+NO2 (ug/m3)           4050         6.85            7469
+NOx (ppb)             3835         6.48            6369
+NH3 (ug/m3)           5586         9.44            1887
+SO2 (ug/m3)           4865         8.22            1511
+CO (mg/m3)            4477         7.57             411
+Ozone (ug/m3)         4583         7.75            5389
+Benzene (ug/m3)       3937         6.66             367
+Toluene (ug/m3)       3937         6.66             976
+Temp (degree C)       4037         6.83             971
+RH (%)                3869         6.54             361
+WS (m/s)              3851         6.51             268
+WD (deg)              4494         7.60            2039
+SR (W/mt2)            4561         7.71            2899
+BP (mmHg)            57949        97.97             102
+VWS (m/s)             3809         6.44             106
+Xylene (ug/m3)        3950         6.68             465
+RF (mm)               3865         6.53             111
+AT (degree C)         4063         6.87            1069
+Total de celdas faltantes: 143242
+
+Estadística descriptiva (describe include='all'):
+                   count unique                  top freq        mean         std    min     25%     50%     75%     max
+From Date          59150  59150  2016-07-01 10:00:00    1         NaN         NaN    NaN     NaN     NaN     NaN     NaN
+To Date            59150  59150  2016-07-01 11:00:00    1         NaN         NaN    NaN     NaN     NaN     NaN     NaN
+PM2.5 (ug/m3)    54323.0    NaN                  NaN  NaN   29.718423   21.365617   0.25   13.25    24.0    42.5   449.5
+PM10 (ug/m3)     54450.0    NaN                  NaN  NaN   58.531252   32.388101    1.0    34.0    53.5    78.5   929.0
+NO (ug/m3)       55153.0    NaN                  NaN  NaN   13.077963   16.124784    0.1     3.8     8.1   16.17  288.17
+NO2 (ug/m3)      55100.0    NaN                  NaN  NaN   39.195409   30.716953    0.1    17.4   30.65   52.95  313.65
+NOx (ppb)        55315.0    NaN                  NaN  NaN   31.171453   25.048555    0.0   13.78   24.88   41.15   364.8
+NH3 (ug/m3)      53564.0    NaN                  NaN  NaN   10.057892    5.949501    0.1     6.2    8.42    12.2   195.2
+SO2 (ug/m3)      54285.0    NaN                  NaN  NaN    5.782241    4.538823   0.03    3.65    5.15    6.97  199.77
+CO (mg/m3)       54673.0    NaN                  NaN  NaN    0.634884    0.850052    0.0    0.35    0.57    0.79    41.1
+Ozone (ug/m3)    54567.0    NaN                  NaN  NaN   28.681448   19.189147   0.07   16.37   22.38    36.0   199.7
+Benzene (ug/m3)  55213.0    NaN                  NaN  NaN    0.813874     1.39824    0.0    0.33     0.6     1.1  118.52
+Toluene (ug/m3)  55213.0    NaN                  NaN  NaN    2.330254    2.931229    0.0     0.8     1.6     3.0  123.67
+Temp (degree C)  55113.0    NaN                  NaN  NaN   30.296565    2.885504    7.3   28.77   29.88   31.35    59.9
+RH (%)           55281.0    NaN                  NaN  NaN    71.96243   13.575538  15.25    62.5   73.75    84.0   92.33
+WS (m/s)         55299.0    NaN                  NaN  NaN    1.170445    0.719358   0.08     0.6    1.05     1.6   34.85
+WD (deg)         54656.0    NaN                  NaN  NaN   180.16019   74.972401    1.0  123.75   183.5  235.25   360.0
+SR (W/mt2)       54589.0    NaN                  NaN  NaN   72.830661  131.376023    0.0     3.0     8.0    71.0   956.0
+BP (mmHg)         1201.0    NaN                  NaN  NaN  755.713988   14.906888  725.0   751.5  755.25   758.0  1050.0
+VWS (m/s)        55341.0    NaN                  NaN  NaN   -0.015668    0.165063  -17.6    -0.1   -0.03    0.03     1.7
+Xylene (ug/m3)   55200.0    NaN                  NaN  NaN    0.316406    1.594764    0.0    0.03     0.1    0.25  127.85
+RF (mm)          55285.0    NaN                  NaN  NaN    0.052524    0.441987    0.0     0.0     0.0     0.0    30.0
+AT (degree C)    55087.0    NaN                  NaN  NaN   22.279584    3.006088   4.68    20.2   22.05   24.25   35.35
+
+Filas sin fecha válida eliminadas: 0
+
+--- Valores físicamente imposibles convertidos a NaN ---
+Ninguno encontrado.
+
+Marcas de tiempo repetidas: 0 (se conserva la primera: una medición por hora)
+Rango temporal: 2016-07-01 10:00:00  ->  2023-03-31 23:00:00
+
+--- Registros por año ---
+       filas
+fecha       
+2016    4406
+2017    8760
+2018    8760
+2019    8760
+2020    8784
+2021    8760
+2022    8760
+2023    2160
+
+--- Diagnóstico de 'datos limpios' ---
+Dimensiones (filas, columnas): (59150, 24)
+Memoria aprox.: 18.45 MB
+
+Tipos de dato por columna:
+                          dtype
+From Date                   str
+To Date                     str
+PM2.5 (ug/m3)           float64
+PM10 (ug/m3)            float64
+NO (ug/m3)              float64
+NO2 (ug/m3)             float64
+NOx (ppb)               float64
+NH3 (ug/m3)             float64
+SO2 (ug/m3)             float64
+CO (mg/m3)              float64
+Ozone (ug/m3)           float64
+Benzene (ug/m3)         float64
+Toluene (ug/m3)         float64
+Temp (degree C)         float64
+RH (%)                  float64
+WS (m/s)                float64
+WD (deg)                float64
+SR (W/mt2)              float64
+BP (mmHg)               float64
+VWS (m/s)               float64
+Xylene (ug/m3)          float64
+RF (mm)                 float64
+AT (degree C)           float64
+fecha            datetime64[us]
+
+Filas idénticas (duplicadas completas): 0
+
+Faltantes y valores únicos por columna:
+                 faltantes  % faltantes  valores_unicos
+From Date                0         0.00           59150
+To Date                  0         0.00           59150
+PM2.5 (ug/m3)         4827         8.16             687
+PM10 (ug/m3)          4700         7.95            1007
+NO (ug/m3)            3997         6.76            4092
+NO2 (ug/m3)           4050         6.85            7469
+NOx (ppb)             3835         6.48            6369
+NH3 (ug/m3)           5586         9.44            1887
+SO2 (ug/m3)           4865         8.22            1511
+CO (mg/m3)            4477         7.57             411
+Ozone (ug/m3)         4583         7.75            5389
+Benzene (ug/m3)       3937         6.66             367
+Toluene (ug/m3)       3937         6.66             976
+Temp (degree C)       4037         6.83             971
+RH (%)                3869         6.54             361
+WS (m/s)              3851         6.51             268
+WD (deg)              4494         7.60            2039
+SR (W/mt2)            4561         7.71            2899
+BP (mmHg)            57949        97.97             102
+VWS (m/s)             3809         6.44             106
+Xylene (ug/m3)        3950         6.68             465
+RF (mm)               3865         6.53             111
+AT (degree C)         4063         6.87            1069
+fecha                    0         0.00           59150
+Total de celdas faltantes: 143242
+
+Estadística descriptiva (describe include='all'):
+                   count unique                  top freq                 mean                  min                  25%                  50%                  75%                  max         std
+From Date          59150  59150  2016-07-01 10:00:00    1                  NaN                  NaN                  NaN                  NaN                  NaN                  NaN         NaN
+To Date            59150  59150  2016-07-01 11:00:00    1                  NaN                  NaN                  NaN                  NaN                  NaN                  NaN         NaN
+PM2.5 (ug/m3)    54323.0    NaN                  NaN  NaN            29.718423                 0.25                13.25                 24.0                 42.5                449.5   21.365617
+PM10 (ug/m3)     54450.0    NaN                  NaN  NaN            58.531252                  1.0                 34.0                 53.5                 78.5                929.0   32.388101
+NO (ug/m3)       55153.0    NaN                  NaN  NaN            13.077963                  0.1                  3.8                  8.1                16.17               288.17   16.124784
+NO2 (ug/m3)      55100.0    NaN                  NaN  NaN            39.195409                  0.1                 17.4                30.65                52.95               313.65   30.716953
+NOx (ppb)        55315.0    NaN                  NaN  NaN            31.171453                  0.0                13.78                24.88                41.15                364.8   25.048555
+NH3 (ug/m3)      53564.0    NaN                  NaN  NaN            10.057892                  0.1                  6.2                 8.42                 12.2                195.2    5.949501
+SO2 (ug/m3)      54285.0    NaN                  NaN  NaN             5.782241                 0.03                 3.65                 5.15                 6.97               199.77    4.538823
+CO (mg/m3)       54673.0    NaN                  NaN  NaN             0.634884                  0.0                 0.35                 0.57                 0.79                 41.1    0.850052
+Ozone (ug/m3)    54567.0    NaN                  NaN  NaN            28.681448                 0.07                16.37                22.38                 36.0                199.7   19.189147
+Benzene (ug/m3)  55213.0    NaN                  NaN  NaN             0.813874                  0.0                 0.33                  0.6                  1.1               118.52     1.39824
+Toluene (ug/m3)  55213.0    NaN                  NaN  NaN             2.330254                  0.0                  0.8                  1.6                  3.0               123.67    2.931229
+Temp (degree C)  55113.0    NaN                  NaN  NaN            30.296565                  7.3                28.77                29.88                31.35                 59.9    2.885504
+RH (%)           55281.0    NaN                  NaN  NaN             71.96243                15.25                 62.5                73.75                 84.0                92.33   13.575538
+WS (m/s)         55299.0    NaN                  NaN  NaN             1.170445                 0.08                  0.6                 1.05                  1.6                34.85    0.719358
+WD (deg)         54656.0    NaN                  NaN  NaN            180.16019                  1.0               123.75                183.5               235.25                360.0   74.972401
+SR (W/mt2)       54589.0    NaN                  NaN  NaN            72.830661                  0.0                  3.0                  8.0                 71.0                956.0  131.376023
+BP (mmHg)         1201.0    NaN                  NaN  NaN           755.713988                725.0                751.5               755.25                758.0               1050.0   14.906888
+VWS (m/s)        55341.0    NaN                  NaN  NaN            -0.015668                -17.6                 -0.1                -0.03                 0.03                  1.7    0.165063
+Xylene (ug/m3)   55200.0    NaN                  NaN  NaN             0.316406                  0.0                 0.03                  0.1                 0.25               127.85    1.594764
+RF (mm)          55285.0    NaN                  NaN  NaN             0.052524                  0.0                  0.0                  0.0                  0.0                 30.0    0.441987
+AT (degree C)    55087.0    NaN                  NaN  NaN            22.279584                 4.68                 20.2                22.05                24.25                35.35    3.006088
+fecha              59150    NaN                  NaN  NaN  2019-11-15 16:30:00  2016-07-01 10:00:00  2018-03-09 13:15:00  2019-11-15 16:30:00  2021-07-23 19:45:00  2023-03-31 23:00:00         NaN
+
+==============================================================================
+ PASO 2. CREACIÓN DE LA VARIABLE OBJETIVO (índice de calidad del aire)
+==============================================================================
+Fórmula: y = 100 * Σ(w_i * C_i / L_i) / Σ w_i  (solo contaminantes presentes)
+               limite_L  peso_w
+PM2.5 (ug/m3)      60.0    0.30
+PM10 (ug/m3)      100.0    0.25
+NO2 (ug/m3)        80.0    0.15
+Ozone (ug/m3)     100.0    0.15
+CO (mg/m3)          2.0    0.15
+
+Filas sin base suficiente para y (descartadas): 4138 de 59150
+Filas con y válida: 55012
+
+--- Contaminantes disponibles por fila (en filas con y válida) ---
+   filas
+3    107
+4   2648
+5  52257
+
+--- Estadística de y ---
+       indice_calidad_aire
+count            55012.000
+mean                45.844
+std                 23.658
+min                  5.337
+5%                  17.410
+25%                 27.458
+50%                 40.554
+75%                 60.509
+95%                 89.089
+max                419.234
+Asimetría de y: 1.390
+
+--- Inspección de atípicos (solo diagnóstico, no se elimina nada) ---
+                     lim_inf_IQR  lim_sup_IQR  atipicos_IQR  %_IQR  atipicos_|z|>3  asimetria
+columna                                                                                      
+indice_calidad_aire       -22.12       110.08           600   1.09             370       1.39
+PM2.5 (ug/m3)             -30.62        86.38           720   1.33             371       1.75
+PM10 (ug/m3)              -32.75       145.25           496   0.91             286       2.13
+NO2 (ug/m3)               -35.80       106.28          2274   4.15             572       1.65
+Ozone (ug/m3)             -13.16        65.53          3196   5.88             886       1.81
+CO (mg/m3)                 -0.31         1.45           643   1.18             355      14.03
+
+--- Media de y por año (para ver si cambia con el tiempo = sesgo temporal) ---
+       count   mean  median    std
+fecha                             
+2016    3966  54.51   42.81  31.05
+2017    7758  53.90   50.60  23.62
+2018    7716  49.76   46.07  25.47
+2019    8598  41.31   37.00  19.85
+2020    8633  36.35   31.22  19.07
+2021    8215  41.62   34.92  23.34
+2022    7973  45.95   41.28  21.25
+2023    2153  58.74   57.82  17.47
+
+==============================================================================
+ PASO 3. CONSTRUCCIÓN DE CARACTERÍSTICAS (X)
+==============================================================================
+Meteorológicas descartadas por tener >90% faltantes: ['BP (mmHg)']
+Verificación anti-fuga: OK (ningún contaminante del índice, ni NO/NOx, en X)
+
+Columnas de X (16): ['mes', 'dia', 'hora_objetivo', 'dia_semana', 'hora_sin', 'hora_cos', 'mes_sin', 'mes_cos', 'Temp (degree C)', 'RH (%)', 'WS (m/s)', 'WD (deg)', 'SR (W/mt2)', 'RF (mm)', 'AT (degree C)', 'VWS (m/s)']
+Columnas EXCLUIDAS por fuga: ['PM2.5 (ug/m3)', 'PM10 (ug/m3)', 'NO2 (ug/m3)', 'Ozone (ug/m3)', 'CO (mg/m3)', 'NO (ug/m3)', 'NOx (ppb)']
+Objetivo y: indice_calidad_aire
+
+--- Diagnóstico de 'X (características)' ---
+Dimensiones (filas, columnas): (55012, 16)
+Memoria aprox.: 6.16 MB
+
+Tipos de dato por columna:
+                   dtype
+mes                int32
+dia                int32
+hora_objetivo      int32
+dia_semana         int32
+hora_sin         float64
+hora_cos         float64
+mes_sin          float64
+mes_cos          float64
+Temp (degree C)  float64
+RH (%)           float64
+WS (m/s)         float64
+WD (deg)         float64
+SR (W/mt2)       float64
+RF (mm)          float64
+AT (degree C)    float64
+VWS (m/s)        float64
+
+Filas idénticas (duplicadas completas): 0
+
+Faltantes y valores únicos por columna:
+                 faltantes  % faltantes  valores_unicos
+mes                      0         0.00              12
+dia                      0         0.00              31
+hora_objetivo            0         0.00              24
+dia_semana               0         0.00               7
+hora_sin                 0         0.00              21
+hora_cos                 0         0.00              22
+mes_sin                  0         0.00              11
+mes_cos                  0         0.00              11
+Temp (degree C)        220         0.40             968
+RH (%)                  53         0.10             359
+WS (m/s)                35         0.06             268
+WD (deg)               672         1.22            2038
+SR (W/mt2)             792         1.44            2892
+RF (mm)                107         0.19             111
+AT (degree C)          281         0.51            1068
+VWS (m/s)               40         0.07             106
+Total de celdas faltantes: 2200
+
+Estadística descriptiva (describe include='all'):
+                   count        mean         std    min         25%           50%         75%     max
+mes              55012.0    6.569076    3.546922   1.00    3.000000  7.000000e+00   10.000000   12.00
+dia              55012.0   15.740857    8.760678   1.00    8.000000  1.600000e+01   23.000000   31.00
+hora_objetivo    55012.0   11.560623    6.911684   0.00    6.000000  1.200000e+01   18.000000   23.00
+dia_semana       55012.0    2.996873    1.997833   0.00    1.000000  3.000000e+00    5.000000    6.00
+hora_sin         55012.0   -0.007055    0.706386  -1.00   -0.707107  0.000000e+00    0.707107    1.00
+hora_cos         55012.0   -0.003880    0.707794  -1.00   -0.707107 -1.836970e-16    0.707107    1.00
+mes_sin          55012.0   -0.040651    0.701970  -1.00   -0.866025  0.000000e+00    0.500000    1.00
+mes_cos          55012.0    0.037450    0.710071  -1.00   -0.500000  6.123234e-17    0.866025    1.00
+Temp (degree C)  54792.0   30.301660    2.888061   7.30   28.770000  2.988000e+01   31.350000   59.90
+RH (%)           54959.0   71.949831   13.566608  15.25   62.500000  7.375000e+01   84.000000   92.33
+WS (m/s)         54977.0    1.170617    0.719737   0.08    0.600000  1.050000e+00    1.600000   34.85
+WD (deg)         54340.0  180.178599   75.026437   1.00  123.750000  1.835000e+02  235.330000  360.00
+SR (W/mt2)       54220.0   72.965217  131.488417   0.00    3.000000  8.000000e+00   71.250000  956.00
+RF (mm)          54905.0    0.052088    0.442042   0.00    0.000000  0.000000e+00    0.000000   30.00
+AT (degree C)    54731.0   22.277596    3.006444   4.68   20.200000  2.205000e+01   24.250000   35.35
+VWS (m/s)        54972.0   -0.015705    0.165456 -17.60   -0.100000 -3.000000e-02    0.030000    1.70
+
+--- Inspección de atípicos (solo diagnóstico, no se elimina nada) ---
+                 lim_inf_IQR  lim_sup_IQR  atipicos_IQR  %_IQR  atipicos_|z|>3  asimetria
+columna                                                                                  
+Temp (degree C)        24.90        35.22           595   1.09             478       5.40
+RH (%)                 30.25       116.25            13   0.02              22      -0.55
+WS (m/s)               -0.90         3.10           621   1.13             353       3.50
+WD (deg)              -43.62       402.70             0   0.00               0      -0.05
+SR (W/mt2)            -99.38       173.62          8578  15.82            1477       2.18
+RF (mm)                 0.00         0.00          3690   6.72             493      29.79
+AT (degree C)          14.12        30.33           304   0.56             110       0.26
+VWS (m/s)              -0.30         0.22          1946   3.54             392     -43.08
+
+--- Correlación de cada variable de X con y (solo exploratorio) ---
+                 corr_con_y
+mes_cos               0.505
+RH (%)               -0.178
+AT (degree C)        -0.144
+hora_objetivo         0.137
+Temp (degree C)       0.137
+mes                  -0.136
+VWS (m/s)            -0.116
+hora_sin             -0.103
+WD (deg)              0.093
+mes_sin               0.085
+WS (m/s)              0.081
+SR (W/mt2)            0.058
+dia                   0.050
+RF (mm)              -0.050
+hora_cos             -0.048
+dia_semana            0.009
+
+==============================================================================
+ PASO 4. DIVISIÓN CRONOLÓGICA train / validación / prueba
+==============================================================================
+          filas     %               desde               hasta  y_media  y_std  faltantes_en_X
+conjunto                                                                                     
+train     38508  70.0 2016-07-01 10:00:00 2021-03-18 17:00:00    46.43  24.06            1588
+val        8252  15.0 2021-03-18 18:00:00 2022-03-23 05:00:00    41.74  23.60             225
+test       8252  15.0 2022-03-23 06:00:00 2023-03-31 23:00:00    47.21  21.28             387
+Verificación cronológica: OK (train < validación < prueba)
+Si la media de y cambia mucho entre bloques, hay sesgo temporal: por eso entrenamos con los datos más recientes posibles.
+
+==============================================================================
+ PASO 5. ENTRENAMIENTO Y EVALUACIÓN (modelos base + SVR)
+==============================================================================
+Filas de entrenamiento: 38508 | usadas por SVR/KNN (más recientes): 15000
+std(y) en train = 24.061  ->  epsilon base = 2.406
+  B0 Dummy(media)          MAE_val=20.036  R2_val=-0.039  (0.1s)
+  B1 LinearRegression      MAE_val=13.964  R2_val=0.357  (0.1s)
+  B2 KNN(k=15,distance)    MAE_val=15.312  R2_val=0.158  (0.7s)
+  S1 SVR C=1               MAE_val=15.170  R2_val=0.142  (42.8s)
+  S2 SVR C=10              MAE_val=15.646  R2_val=0.150  (36.9s)
+  S3 SVR C=100             MAE_val=16.844  R2_val=0.065  (45.7s)
+  S4 SVR C=10 g=0.05       MAE_val=15.513  R2_val=0.159  (34.3s)
+  S5 SVR C=10 eps=0.3      MAE_val=15.525  R2_val=0.175  (19.2s)
+
+--- Comparación en VALIDACIÓN (prueba aún sin tocar) ---
+                       MAE_train  R2_train  MAE_val  MSE_val  RMSE_val  MAPE_%_val  R2_val   seg
+modelo                                                                                          
+B0 Dummy(media)           19.103     0.000   20.036  578.696    24.056      70.311  -0.039   0.1
+B1 LinearRegression       14.117     0.351   13.964  358.243    18.927      41.064   0.357   0.1
+B2 KNN(k=15,distance)      0.000     1.000   15.312  468.820    21.652      38.745   0.158   0.7
+S1 SVR C=1                 9.431     0.454   15.170  477.449    21.851      35.329   0.142  42.8
+S2 SVR C=10                7.806     0.588   15.646  473.329    21.756      39.923   0.150  36.9
+S3 SVR C=100               6.230     0.708   16.844  520.365    22.812      47.120   0.065  45.7
+S4 SVR C=10 g=0.05         8.126     0.563   15.513  468.106    21.636      39.177   0.159  34.3
+S5 SVR C=10 eps=0.3        8.225     0.588   15.525  459.273    21.431      40.517   0.175  19.2
+
+SVR seleccionado (menor MAE en validación): S1 SVR C=1
+Mejor modelo base: B1 LinearRegression
+
+--- Diagnóstico de ajuste (train vs validación) ---
+  S1 SVR C=1: R2_train=0.454  R2_val=0.142  brecha=0.311 -> posible SOBREAJUSTE (mucho mejor en train)
+  B1 LinearRegression: R2_train=0.351  R2_val=0.357  brecha=-0.005 -> ajuste razonable
+
+--- Evaluación FINAL en PRUEBA (una sola vez) ---
+                     MAE_train  R2_train     MAE      MSE    RMSE  MAPE_%     R2
+S1 SVR C=1              10.781     0.539  14.224  404.617  20.115  28.395  0.106
+B1 LinearRegression     14.056     0.358  13.699  342.859  18.516  30.306  0.243
+B0 Dummy(media)         19.129     0.000  17.082  455.247  21.337  43.521 -0.006
+
+El SVR reduce el MAE en 16.7% respecto a predecir siempre la media.
+
+--- MAE del SVR en prueba por hora del día ---
+        MAE
+hora       
+0     15.99
+1     14.23
+2     13.56
+3     14.07
+4     14.99
+5     14.86
+6     15.94
+7     16.73
+8     14.57
+9     13.03
+10    12.45
+11    12.37
+12    12.38
+13    11.92
+14    11.95
+15    11.97
+16    12.22
+17    13.13
+18    14.12
+19    16.32
+20    17.38
+21    17.16
+22    15.64
+23    14.71
+
+Modelo guardado en: C:\jccc\proyectos\Sistema-de-medicion-de-calidad-de-Aire\training\modelo_svr_calidad_aire.joblib  (0.44 MB)
+
+==============================================================================
+ PASO 6. PREDICCIÓN POR HORA EN UN LAPSO (Opción A)
+==============================================================================
+Ejemplo: mes=3, día=31, ventana 7 h -> 20 h, meteorología = perfil histórico (mes, hora)
+                 fecha  hora_objetivo  indice_predicho  ranking
+0  2023-03-31 07:00:00              7            67.15       10
+1  2023-03-31 08:00:00              8            68.13       11
+2  2023-03-31 09:00:00              9            65.46        8
+3  2023-03-31 10:00:00             10            57.48        3
+4  2023-03-31 11:00:00             11            56.63        2
+5  2023-03-31 12:00:00             12            56.36        1
+6  2023-03-31 13:00:00             13            61.84        6
+7  2023-03-31 14:00:00             14            60.53        5
+8  2023-03-31 15:00:00             15            59.89        4
+9  2023-03-31 16:00:00             16            61.84        6
+10 2023-03-31 17:00:00             17            66.78        9
+11 2023-03-31 18:00:00             18            69.93       12
+12 2023-03-31 19:00:00             19            72.02       14
+13 2023-03-31 20:00:00             20            71.65       13
+
+Hora con MEJOR aire estimado: 12:00 (índice 56.36)
+
+--- Mismo ejemplo, pero el usuario indica viento de 4 m/s ---
+    hora_objetivo  indice_predicho  ranking
+0               7            44.83       14
+1               8            44.43       13
+2               9            44.20       12
+3              10            42.95        8
+4              11            43.34       11
+5              12            43.22       10
+6              13            43.21        9
+7              14            41.91        4
+8              15            41.57        2
+9              16            41.48        1
+10             17            41.72        3
+11             18            42.15        6
+12             19            42.25        7
+13             20            42.07        5
+
+Predicción del lapso guardada en: prediccion_lapso_horario.csv
+
+==============================================================================
+ RESUMEN DE DECISIONES CLAVE
+==============================================================================
+1. y = promedio ponderado de (concentración / límite NAAQS) x 100 con PM2.5, PM10,
+   NO2, O3 y CO; solo se calcula si hay >=3 contaminantes y al menos una partícula.
+2. X = meteorología + tiempo (mes, día, hora, día de la semana, seno/coseno).
+   Los contaminantes de y, y NO/NOx, quedan fuera de X (verificado con assert).
+3. Nulos: se convierten a NaN al leer; imposibles físicos -> NaN; el resto se
+   imputa con la MEDIANA dentro del Pipeline (ajustada solo con train).
+4. StandardScaler dentro del Pipeline: SVR con kernel RBF usa distancias, así que
+   todas las variables deben estar en la misma escala.
+5. División cronológica 70/15/15: se elige el modelo con validación y la prueba
+   se usa una sola vez. SVR se entrena con las filas más recientes.
+6. Inferencia: la meteorología de horas futuras sale de la mediana histórica
+   (mes, hora) calculada sin datos de prueba, o de valores dados por el usuario.
+
+Tiempo total de ejecución: 227.5 s
