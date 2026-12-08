@@ -1,6 +1,6 @@
 REPORTE — SVR para índice de calidad del aire por hora
-Generado: 2026-12-08 02:39:46
-Parámetros: {'csv': 'C:\\jccc\\proyectos\\Sistema-de-medicion-de-calidad-de-Aire\\Historical Data\\AP001.csv', 'reporte': 'C:\\jccc\\proyectos\\Sistema-de-medicion-de-calidad-de-Aire\\training\\salidas\\reporte_calidad_aire_svr.txt', 'anio_minimo': None, 'max_filas_svr': 15000, 'complementarios': False}
+Generado: 2026-12-08 15:04:58
+Parámetros: {'csv': 'C:\\jccc\\proyectos\\Sistema-de-medicion-de-calidad-de-Aire\\Historical Data\\AP001.csv', 'reporte': 'C:\\jccc\\proyectos\\Sistema-de-medicion-de-calidad-de-Aire\\training\\salidas\\reporte_calidad_aire_svr.txt', 'anio_minimo': None, 'max_filas_svr': 0, 'sin_consulta': False, 'complementarios': False}
 
 ==============================================================================
  PASO 1. CARGA Y LIMPIEZA DE DATOS
@@ -204,6 +204,28 @@ AT (degree C)    55087.0    NaN                  NaN  NaN            22.279584  
 fecha              59150    NaN                  NaN  NaN  2019-11-15 16:30:00  2016-07-01 10:00:00  2018-03-09 13:15:00  2019-11-15 16:30:00  2021-07-23 19:45:00  2023-03-31 23:00:00         NaN
 
 ==============================================================================
+ PASO 1.5. CONTAMINACIÓN EN EL MOMENTO DE LA CONSULTA (CASO 2)
+==============================================================================
+Horizonte k aleatorio entre 1 y 24 h (semilla 42).
+Verificación anti-fuga: OK (toda lectura es al menos 1 h anterior a la hora predicha)
+
+--- Faltantes en las lecturas de consulta ---
+               % faltantes
+pm25_consulta         8.18
+pm10_consulta         7.94
+
+--- Distribución del horizonte k (horas entre lectura y predicción) ---
+       horas_adelante
+count       59150.000
+mean           12.493
+std             6.921
+min             1.000
+25%             6.000
+50%            13.000
+75%            18.000
+max            24.000
+
+==============================================================================
  PASO 2. CREACIÓN DE LA VARIABLE OBJETIVO (índice de calidad del aire)
 ==============================================================================
 Fórmula: y = 100 * Σ(w_i * C_i / L_i) / Σ w_i  (solo contaminantes presentes)
@@ -263,15 +285,16 @@ fecha
  PASO 3. CONSTRUCCIÓN DE CARACTERÍSTICAS (X)
 ==============================================================================
 Meteorológicas descartadas por tener >90% faltantes: ['BP (mmHg)']
-Verificación anti-fuga: OK (ningún contaminante del índice, ni NO/NOx, en X)
+Verificación anti-fuga: OK (ningún contaminante del MISMO instante, ni NO/NOx, en X;
+las lecturas de consulta son de horas anteriores, verificado en el paso 1.5)
 
-Columnas de X (15): ['mes', 'hora_objetivo', 'dia_semana', 'hora_sin', 'hora_cos', 'mes_sin', 'mes_cos', 'Temp (degree C)', 'RH (%)', 'WS (m/s)', 'WD (deg)', 'SR (W/mt2)', 'RF (mm)', 'AT (degree C)', 'VWS (m/s)']
+Columnas de X (18): ['mes', 'hora_objetivo', 'dia_semana', 'hora_sin', 'hora_cos', 'mes_sin', 'mes_cos', 'Temp (degree C)', 'RH (%)', 'WS (m/s)', 'WD (deg)', 'SR (W/mt2)', 'RF (mm)', 'AT (degree C)', 'VWS (m/s)', 'pm25_consulta', 'pm10_consulta', 'horas_adelante']
 Columnas EXCLUIDAS por fuga: ['PM2.5 (ug/m3)', 'PM10 (ug/m3)', 'NO2 (ug/m3)', 'Ozone (ug/m3)', 'CO (mg/m3)', 'NO (ug/m3)', 'NOx (ppb)']
 Objetivo y: indice_calidad_aire
 
 --- Diagnóstico de 'X (características)' ---
-Dimensiones (filas, columnas): (55012, 15)
-Memoria aprox.: 5.94 MB
+Dimensiones (filas, columnas): (55012, 18)
+Memoria aprox.: 7.26 MB
 
 Tipos de dato por columna:
                    dtype
@@ -290,6 +313,9 @@ SR (W/mt2)       float64
 RF (mm)          float64
 AT (degree C)    float64
 VWS (m/s)        float64
+pm25_consulta    float64
+pm10_consulta    float64
+horas_adelante     int64
 
 Filas idénticas (duplicadas completas): 0
 
@@ -310,7 +336,10 @@ SR (W/mt2)             792         1.44            2892
 RF (mm)                107         0.19             111
 AT (degree C)          281         0.51            1068
 VWS (m/s)               42         0.08             105
-Total de celdas faltantes: 2575
+pm25_consulta         1969         3.58             647
+pm10_consulta         1909         3.47             939
+horas_adelante           0         0.00              24
+Total de celdas faltantes: 6453
 
 Estadística descriptiva (describe include='all'):
                    count        mean         std    min         25%           50%         75%     max
@@ -329,6 +358,9 @@ SR (W/mt2)       54220.0   72.965217  131.488417   0.00    3.000000  8.000000e+0
 RF (mm)          54905.0    0.052088    0.442042   0.00    0.000000  0.000000e+00    0.000000   30.00
 AT (degree C)    54731.0   22.277596    3.006444   4.68   20.200000  2.205000e+01   24.250000   35.35
 VWS (m/s)        54970.0   -0.015065    0.126988  -3.77   -0.100000 -3.000000e-02    0.030000    1.70
+pm25_consulta    53043.0   29.836788   21.582038   0.25   13.250000  2.400000e+01   42.500000  449.50
+pm10_consulta    53103.0   58.602409   32.492567   1.00   34.000000  5.350000e+01   78.500000  929.00
+horas_adelante   55012.0   12.503217    6.921373   1.00    6.750000  1.300000e+01   18.000000   24.00
 
 --- Inspección de atípicos (solo diagnóstico, no se elimina nada) ---
                  lim_inf_IQR  lim_sup_IQR  atipicos_IQR  %_IQR  atipicos_|z|>3  asimetria
@@ -344,6 +376,8 @@ VWS (m/s)              -0.30         0.22          1944   3.54             567  
 
 --- Correlación de cada variable de X con y (solo exploratorio) ---
                  corr_con_y
+pm25_consulta         0.695
+pm10_consulta         0.653
 mes_cos               0.505
 Temp (degree C)       0.199
 RH (%)               -0.178
@@ -359,127 +393,185 @@ SR (W/mt2)            0.058
 RF (mm)              -0.050
 hora_cos             -0.048
 dia_semana            0.009
+horas_adelante        0.003
+
+--- Correlación PM2.5 de la consulta vs y, según horas de anticipación ---
+                 corr
+horas_adelante       
+1-3 h           0.835
+4-6 h           0.723
+7-12 h          0.654
+13-24 h         0.674
+(Mientras más cerca está la lectura de la hora predicha, más informa.)
 
 ==============================================================================
  PASO 4. DIVISIÓN CRONOLÓGICA train / validación / prueba
 ==============================================================================
           filas     %               desde               hasta  y_media  y_std  faltantes_en_X
 conjunto                                                                                     
-train     38508  70.0 2016-07-01 10:00:00 2021-03-18 17:00:00    46.43  24.06            1947
-val        8252  15.0 2021-03-18 18:00:00 2022-03-23 05:00:00    41.74  23.60             239
-test       8252  15.0 2022-03-23 06:00:00 2023-03-31 23:00:00    47.21  21.28             389
+train     38508  70.0 2016-07-01 10:00:00 2021-03-18 17:00:00    46.43  24.06            4739
+val        8252  15.0 2021-03-18 18:00:00 2022-03-23 05:00:00    41.74  23.60             845
+test       8252  15.0 2022-03-23 06:00:00 2023-03-31 23:00:00    47.21  21.28             869
 Verificación cronológica: OK (train < validación < prueba)
-Si la media de y cambia mucho entre bloques, hay sesgo temporal: por eso entrenamos con los datos más recientes posibles.
+Si la media de y cambia mucho entre bloques, hay sesgo temporal: por eso el SVR entrena con una muestra de TODOS los años del bloque.
 
 ==============================================================================
  PASO 5. ENTRENAMIENTO Y EVALUACIÓN (modelos base + SVR)
 ==============================================================================
-Filas de entrenamiento: 38508 | usadas por SVR/KNN (más recientes): 15000
+Filas de entrenamiento: 38508 | usadas por SVR/KNN: 38508 (todas)
 std(y) en train = 24.061  ->  epsilon base = 2.406
-  B0 Dummy(media)          MAE_val=20.036  R2_val=-0.039  (0.1s)
-  B1 LinearRegression      MAE_val=14.131  R2_val=0.335  (0.1s)
-  B2 KNN(k=15,distance)    MAE_val=14.725  R2_val=0.293  (6.2s)
-  S1 SVR C=0.3             MAE_val=14.527  R2_val=0.317  (38.4s)
-  S2 SVR C=1               MAE_val=14.104  R2_val=0.335  (38.0s)
-  S3 SVR C=1 g=0.02        MAE_val=13.947  R2_val=0.342  (41.0s)
-  S4 SVR C=3 g=0.02        MAE_val=13.850  R2_val=0.339  (39.5s)
-  S5 SVR C=1 g=0.02 e=.3   MAE_val=14.029  R2_val=0.341  (28.3s)
+  B0 Dummy(media)          MAE_val=20.036  R2_val=-0.039  (0.2s)
+  B1 LinearRegression      MAE_val=10.111  R2_val=0.594  (0.1s)
+  B2 KNN(k=15,distance)    MAE_val=10.435  R2_val=0.599  (2.6s)
+  S1 SVR C=0.3             MAE_val=9.840  R2_val=0.626  (205.4s)
+  S2 SVR C=1               MAE_val=9.851  R2_val=0.628  (204.9s)
+  S3 SVR C=1 g=0.02        MAE_val=9.435  R2_val=0.646  (207.2s)
+  S4 SVR C=3 g=0.02        MAE_val=9.547  R2_val=0.643  (205.9s)
+  S5 SVR C=1 g=0.02 e=.3   MAE_val=9.536  R2_val=0.645  (131.4s)
 
 --- Comparación en VALIDACIÓN (prueba aún sin tocar) ---
-                        MAE_train  R2_train  MAE_val  MSE_val  RMSE_val  MAPE_%_val  R2_val   seg
-modelo                                                                                           
-B0 Dummy(media)            19.103     0.000   20.036  578.696    24.056      70.311  -0.039   0.1
-B1 LinearRegression        13.922     0.371   14.131  370.061    19.237      40.820   0.335   0.1
-B2 KNN(k=15,distance)       0.000     1.000   14.725  393.628    19.840      43.293   0.293   6.2
-S1 SVR C=0.3               13.152     0.391   14.527  380.419    19.504      42.541   0.317  38.4
-S2 SVR C=1                 12.218     0.458   14.104  370.428    19.246      39.749   0.335  38.0
-S3 SVR C=1 g=0.02          13.027     0.407   13.947  366.501    19.144      38.949   0.342  41.0
-S4 SVR C=3 g=0.02          12.459     0.448   13.850  367.951    19.182      37.707   0.339  39.5
-S5 SVR C=1 g=0.02 e=.3     13.121     0.408   14.029  367.070    19.159      39.633   0.341  28.3
+                        MAE_train  R2_train  MAE_val  MSE_val  RMSE_val  MAPE_%_val  R2_val    seg
+modelo                                                                                            
+B0 Dummy(media)            19.103     0.000   20.036  578.696    24.056      70.311  -0.039    0.2
+B1 LinearRegression        10.896     0.560   10.111  226.069    15.036      30.227   0.594    0.1
+B2 KNN(k=15,distance)       0.000     1.000   10.435  223.258    14.942      31.010   0.599    2.6
+S1 SVR C=0.3                9.790     0.606    9.840  208.100    14.426      29.362   0.626  205.4
+S2 SVR C=1                  9.229     0.637    9.851  207.099    14.391      29.597   0.628  204.9
+S3 SVR C=1 g=0.02           9.703     0.613    9.435  196.831    14.030      27.431   0.646  207.2
+S4 SVR C=3 g=0.02           9.380     0.632    9.547  198.984    14.106      28.127   0.643  205.9
+S5 SVR C=1 g=0.02 e=.3      9.808     0.613    9.536  197.627    14.058      28.127   0.645  131.4
 
-SVR seleccionado (menor MAE en validación): S4 SVR C=3 g=0.02
+SVR seleccionado (menor MAE en validación): S3 SVR C=1 g=0.02
 Mejor modelo base: B1 LinearRegression
 
 --- Diagnóstico de ajuste (train vs validación) ---
-  S4 SVR C=3 g=0.02: R2_train=0.448  R2_val=0.339  brecha=0.108 -> ajuste razonable
-  B1 LinearRegression: R2_train=0.371  R2_val=0.335  brecha=0.036 -> ajuste razonable
+  S3 SVR C=1 g=0.02: R2_train=0.613  R2_val=0.646  brecha=-0.033 -> ajuste razonable
+  B1 LinearRegression: R2_train=0.560  R2_val=0.594  brecha=-0.034 -> ajuste razonable
 
 --- Evaluación FINAL en PRUEBA (una sola vez) ---
                      MAE_train  R2_train     MAE      MSE    RMSE  MAPE_%     R2
-S4 SVR C=3 g=0.02       12.496     0.450  12.872  318.955  17.859  27.516  0.295
-B1 LinearRegression     13.930     0.371  13.515  329.664  18.157  30.672  0.272
+S3 SVR C=1 g=0.02        9.561     0.625   9.614  174.298  13.202  21.775  0.615
+B1 LinearRegression     10.715     0.569  10.428  195.521  13.983  24.772  0.568
 B0 Dummy(media)         19.129     0.000  17.082  455.247  21.337  43.521 -0.006
 
-El SVR reduce el MAE en 24.6% respecto a predecir siempre la media.
+El SVR reduce el MAE en 43.7% respecto a predecir siempre la media.
 
 --- MAE del SVR en prueba por hora del día ---
         MAE
 hora       
-0     13.61
-1     12.59
-2     12.51
-3     12.45
-4     12.79
-5     13.14
-6     14.14
-7     15.53
-8     13.51
-9     12.17
-10    11.72
-11    11.66
-12    11.44
-13    10.97
-14    11.07
-15    11.26
-16    11.38
-17    12.10
-18    13.09
-19    14.92
-20    15.44
-21    14.85
-22    13.75
-23    13.05
-
-Modelo guardado en: C:\jccc\proyectos\Sistema-de-medicion-de-calidad-de-Aire\training\modelo_svr_calidad_aire.joblib  (0.55 MB)
+0     10.19
+1      9.67
+2      9.70
+3      9.18
+4      9.83
+5      9.00
+6     10.03
+7     11.57
+8      9.66
+9      8.97
+10     8.39
+11     8.30
+12     8.39
+13     8.62
+14     8.12
+15     8.38
+16     8.74
+17     9.46
+18     9.88
+19    11.49
+20    11.29
+21    11.58
+22     9.97
+23    10.45
 
 ==============================================================================
- PASO 6. PREDICCIÓN POR HORA EN UN LAPSO (Opción A)
+ PASO 6. ¿QUÉ TAN BIEN FUNCIONA EN LA APP? (escenarios en PRUEBA)
+==============================================================================
+                                                  MAE      MSE    RMSE  MAPE_%     R2
+escenario                                                                            
+A. Clima real + PM de consulta                  9.614  174.298  13.202  21.775  0.615
+B. Clima típico + PM de consulta (app con PM)   9.927  184.427  13.580  22.664  0.593
+C. Clima típico sin PM (usuario no da PM)      14.625  403.530  20.088  30.415  0.109
+A = límite superior (conociendo el clima real). B = lo que vive el usuario de la app.
+
+--- Escenario B según horas entre la lectura y la hora predicha ---
+          filas     MAE     R2
+tramo                         
+1-3 h    1009.0   6.780  0.793
+4-6 h    1009.0   9.202  0.668
+7-12 h   2122.0   9.875  0.617
+13-24 h  4112.0  10.904  0.516
+
+==============================================================================
+ PASO 7. ¿ACIERTA LA MEJOR HORA? (simulación de la app en días de PRUEBA)
+==============================================================================
+Días evaluados: 332 | lectura a las 06:00 | ventana 07:00-20:00
+                               acierto_top3_%  ganancia_media  corr_orden_horas
+Modelo con PM de consulta               30.42            2.99              0.31
+Modelo sin PM                           22.29           -2.71              0.22
+Siempre la misma hora (11:00)           25.08            2.77               NaN
+Hora al azar (esperado)                 21.43            0.00              0.00
+acierto_top3_% = días en que la hora recomendada estuvo entre las 3 realmente más limpias.
+ganancia_media = puntos de índice que se evitan vs. salir a una hora promedio de la ventana.
+corr_orden_horas = qué tan bien ordena las horas de cada día (1 = orden perfecto).
+
+Modelo guardado en: C:\jccc\proyectos\Sistema-de-medicion-de-calidad-de-Aire\training\modelo_svr_calidad_aire.joblib  (1.72 MB)
+
+==============================================================================
+ PASO 8. PREDICCIÓN POR HORA EN UN LAPSO (ejemplo)
 ==============================================================================
 Ejemplo: mes=3, día=31, ventana 7 h -> 20 h, meteorología = perfil histórico (mes, hora)
-                 fecha  hora_objetivo  indice_predicho  ranking
-0  2023-03-31 07:00:00              7            52.37        3
-1  2023-03-31 08:00:00              8            53.82        5
-2  2023-03-31 09:00:00              9            54.48        6
-3  2023-03-31 10:00:00             10            52.71        4
-4  2023-03-31 11:00:00             11            51.71        2
-5  2023-03-31 12:00:00             12            51.13        1
-6  2023-03-31 13:00:00             13            55.11        7
-7  2023-03-31 14:00:00             14            56.86        8
-8  2023-03-31 15:00:00             15            57.53        9
-9  2023-03-31 16:00:00             16            59.29       10
-10 2023-03-31 17:00:00             17            60.68       12
-11 2023-03-31 18:00:00             18            60.97       13
-12 2023-03-31 19:00:00             19            61.21       14
-13 2023-03-31 20:00:00             20            60.47       11
+                 fecha  hora_objetivo  indice_predicho  horas_desde_lectura  ranking
+0  2023-03-31 07:00:00              7            43.63                  NaN        1
+1  2023-03-31 08:00:00              8            45.67                  NaN        2
+2  2023-03-31 09:00:00              9            46.89                  NaN        6
+3  2023-03-31 10:00:00             10            46.28                  NaN        5
+4  2023-03-31 11:00:00             11            46.21                  NaN        4
+5  2023-03-31 12:00:00             12            46.19                  NaN        3
+6  2023-03-31 13:00:00             13            48.74                  NaN        7
+7  2023-03-31 14:00:00             14            49.97                  NaN        8
+8  2023-03-31 15:00:00             15            50.49                  NaN        9
+9  2023-03-31 16:00:00             16            51.80                  NaN       10
+10 2023-03-31 17:00:00             17            52.76                  NaN       12
+11 2023-03-31 18:00:00             18            52.94                  NaN       13
+12 2023-03-31 19:00:00             19            53.11                  NaN       14
+13 2023-03-31 20:00:00             20            52.52                  NaN       11
 
-Hora con MEJOR aire estimado: 12:00 (índice 51.13)
+Hora con MEJOR aire estimado: 7:00 (índice 43.63)
 
---- Mismo ejemplo, pero el usuario indica viento de 4 m/s ---
-    hora_objetivo  indice_predicho  ranking
-0               7            55.96       11
-1               8            56.55       12
-2               9            57.48       14
-3              10            56.89       13
-4              11            55.95       10
-5              12            54.97        5
-6              13            55.38        9
-7              14            55.00        6
-8              15            54.76        4
-9              16            55.26        7
-10             17            55.28        8
-11             18            54.74        3
-12             19            54.35        2
-13             20            53.33        1
+--- Mismo ejemplo, el usuario leyó aire LIMPIO a las 6:00 (PM2.5=15, PM10=30) ---
+    hora_objetivo  horas_desde_lectura  indice_predicho  ranking
+0               7                    1            34.89        1
+1               8                    2            36.97        2
+2               9                    3            38.36        4
+3              10                    4            38.33        3
+4              11                    5            38.46        5
+5              12                    6            38.56        6
+6              13                    7            40.67        7
+7              14                    8            41.94        8
+8              15                    9            42.34        9
+9              16                   10            43.36       10
+10             17                   11            43.91       14
+11             18                   12            43.80       12
+12             19                   13            43.87       13
+13             20                   14            43.38       11
+
+--- Mismo ejemplo, el usuario leyó aire CONTAMINADO a las 6:00 (PM2.5=90, PM10=150) ---
+    hora_objetivo  horas_desde_lectura  indice_predicho  ranking
+0               7                    1            86.96       10
+1               8                    2            86.32        9
+2               9                    3            84.29        7
+3              10                    4            80.02        3
+4              11                    5            77.16        2
+5              12                    6            75.84        1
+6              13                    7            80.39        4
+7              14                    8            81.74        5
+8              15                    9            82.43        6
+9              16                   10            84.58        8
+10             17                   11            87.99       11
+11             18                   12            90.88       12
+12             19                   13            93.17       13
+13             20                   14            94.03       14
 
 Predicción del lapso guardada en: prediccion_lapso_horario.csv
 
@@ -488,15 +580,18 @@ Predicción del lapso guardada en: prediccion_lapso_horario.csv
 ==============================================================================
 1. y = promedio ponderado de (concentración / límite NAAQS) x 100 con PM2.5, PM10,
    NO2, O3 y CO; solo se calcula si hay >=3 contaminantes y al menos una partícula.
-2. X = meteorología + tiempo (mes, día, hora, día de la semana, seno/coseno).
-   Los contaminantes de y, y NO/NOx, quedan fuera de X (verificado con assert).
+2. X = meteorología + tiempo (mes, hora, día de la semana, seno/coseno) +
+   CASO 2: PM2.5/PM10 leídos k horas ANTES de la hora predicha, y k.
+   Los contaminantes del mismo instante, y NO/NOx, quedan fuera (assert).
 3. Nulos: se convierten a NaN al leer; imposibles físicos -> NaN; el resto se
    imputa con la MEDIANA dentro del Pipeline (ajustada solo con train).
 4. StandardScaler dentro del Pipeline: SVR con kernel RBF usa distancias, así que
    todas las variables deben estar en la misma escala.
 5. División cronológica 70/15/15: se elige el modelo con validación y la prueba
-   se usa una sola vez. SVR se entrena con las filas más recientes.
+   se usa una sola vez. SVR entrena con todas las filas (o una muestra aleatoria).
+7. Evaluación realista: escenarios con clima típico (como la app) y simulación
+   diaria de la recomendación (acierto top-3).
 6. Inferencia: la meteorología de horas futuras sale de la mediana histórica
    (mes, hora) calculada sin datos de prueba, o de valores dados por el usuario.
 
-Tiempo total de ejecución: 242.9 s
+Tiempo total de ejecución: 1468.9 s
